@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Eligibility Report #{{ student.id }} - Scholarship Eligibility Checker{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 no-print">
+    <a href="{{ url_for('main.history') }}" class="btn btn-outline-secondary btn-sm">&larr; Back to History</a>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('main.download_report', student_id=student.id) }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-download me-1"></i> Download (.txt)
+        </a>
+        <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">
+            <i class="bi bi-printer me-1"></i> Print / Save as PDF
+        </button>
+    </div>
+</div>
+
+<div class="card shadow-sm p-4 p-md-5 report-sheet">
+    <div class="border-bottom pb-3 mb-4 d-flex justify-content-between align-items-start">
+        <div>
+            <h1 class="h3 fw-bold text-primary mb-1">Scholarship Eligibility Report</h1>
+            <div class="small text-muted">Report ID: #{{ student.id }} &middot; Checked on {{ student.created_at }}</div>
+        </div>
+        <span class="badge text-bg-primary">Official Summary</span>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4"><strong>Student Name:</strong> {{ student.name }}</div>
+        <div class="col-md-4"><strong>Academic Marks:</strong> {{ student.marks }}%</div>
+        <div class="col-md-4"><strong>Annual Income:</strong> {{ student.income | inr }}</div>
+        <div class="col-md-4"><strong>Category:</strong> {{ student.category }}</div>
+        <div class="col-md-4"><strong>State:</strong> {{ student.state }}</div>
+        <div class="col-md-4"><strong>Matched Schemes:</strong> {{ matched | length }}</div>
+    </div>
+
+    <h2 class="h5 fw-bold mb-3">Eligible Scholarships</h2>
+    {% if matched %}
+        <div class="table-responsive mb-3">
+            <table class="table table-bordered align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Scholarship Name</th>
+                        <th>Grant Amount</th>
+                        <th>Application Deadline</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in matched %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td class="fw-semibold">{{ item.scholarship_name }}</td>
+                            <td class="text-success fw-semibold">{{ item.amount | inr }}</td>
+                            <td>{{ item.deadline }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="table-light fw-bold">
+                        <td colspan="2">Combined Listed Amounts</td>
+                        <td class="text-success">{{ total_amount | inr }}</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    {% else %}
+        <div class="alert alert-warning">No eligible scholarships matched this profile at the time of checking.</div>
+    {% endif %}
+
+    <p class="small text-muted mt-4 mb-0">
+        Disclaimer: This report is generated from sample scheme rules stored in the Scholarship Eligibility Checker database.
+        Verify official government/institutional notices before submitting formal applications.
+    </p>
+</div>
+{% endblock %}

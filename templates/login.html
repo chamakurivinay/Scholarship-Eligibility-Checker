@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In - Scholarship Eligibility Checker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm p-4 p-md-5 mb-4">
+            <h1 class="h4 fw-bold text-primary mb-1">Sign In</h1>
+            <p class="text-muted small mb-4">Access your student dashboard or administrator portal.</p>
+
+            <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="mb-3">
+                    <label for="loginEmail" class="form-label fw-medium">Email Address</label>
+                    <input
+                        type="email"
+                        id="loginEmail"
+                        name="email"
+                        value="{{ email }}"
+                        class="form-control"
+                        placeholder="you@example.com"
+                        required
+                    >
+                </div>
+
+                <div class="mb-4">
+                    <label for="loginPassword" class="form-label fw-medium">Password</label>
+                    <input
+                        type="password"
+                        id="loginPassword"
+                        name="password"
+                        class="form-control"
+                        placeholder="Enter password"
+                        required
+                    >
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">Sign In</button>
+            </form>
+
+            <p class="text-center small text-muted mt-3 mb-0">
+                New student? <a href="{{ url_for('auth.register') }}">Create an account</a>
+            </p>
+        </div>
+
+        <div class="card border bg-light-subtle p-3 small">
+            <div class="fw-semibold mb-2">Demo Accounts (for Project Evaluation)</div>
+            <div><strong>Student:</strong> <code>{{ demo_student[0] }}</code> / <code>{{ demo_student[1] }}</code></div>
+            <div><strong>Admin:</strong> <code>{{ demo_admin[0] }}</code> / <code>{{ demo_admin[1] }}</code></div>
+        </div>
+    </div>
+</div>
+{% endblock %}

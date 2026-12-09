@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Scholarship Eligibility Checker{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold text-primary mb-1">Administrator Dashboard</h1>
+        <p class="text-secondary mb-0">Manage scholarship schemes, monitor student checks, and export reports.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('admin.export_history_csv') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-filetype-csv me-1"></i> Export History CSV
+        </a>
+        <a href="{{ url_for('admin.create_scholarship') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i> Add Scholarship
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card shadow-sm p-3">
+            <div class="small text-muted">Active / Total Schemes</div>
+            <div class="fs-3 fw-bold text-primary">{{ stats.active_schemes }} / {{ stats.total_schemes }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card shadow-sm p-3">
+            <div class="small text-muted">Registered Students</div>
+            <div class="fs-3 fw-bold text-dark">{{ stats.registered_students }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card shadow-sm p-3">
+            <div class="small text-muted">Total Checks Run</div>
+            <div class="fs-3 fw-bold text-success">{{ stats.total_checks }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card shadow-sm p-3">
+            <div class="small text-muted">Most Matched Scheme</div>
+            <div class="fw-bold text-truncate" title="{{ stats.top_scheme }}">{{ stats.top_scheme }}</div>
+            <div class="small text-muted">{{ stats.top_scheme_count }} match(es)</div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm p-4 mb-4">
+    <h2 class="h5 fw-bold mb-3">Scholarship Schemes</h2>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Name</th>
+                    <th>Min Marks</th>
+                    <th>Max Income</th>
+                    <th>Amount</th>
+                    <th>Deadline</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for scheme in schemes %}
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">{{ scheme.name }}</div>
+                            <div class="small text-muted">{{ scheme.states | join(', ') }} &middot; {{ scheme.categories | join(', ') }}</div>
+                        </td>
+                        <td>{{ scheme.min_marks }}%</td>
+                        <td>{{ scheme.max_income | inr }}</td>
+                        <td class="fw-semibold text-success">{{ scheme.amount | inr }}</td>
+                        <td>
+                            {{ scheme.deadline }}
+                            {% if scheme.days_left < 0 %}
+                                <span class="badge text-bg-danger">Expired</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if scheme.is_active %}
+                                <span class="badge text-bg-success">Active</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary">Paused</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="d-flex gap-1">
+                                <a
+                                    href="{{ url_for('admin.edit_scholarship', scholarship_id=scheme.id) }}"
+                                    class="btn btn-sm btn-outline-primary"
+                                >
+                                    Edit
+                                </a>
+                                <form
+                                    action="{{ url_for('admin.toggle_scholarship', scholarship_id=scheme.id) }}"
+                                    method="POST"
+                                >
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-warning">
+                                        {{ "Pause" if scheme.is_active else "Activate" }}
+                                    </button>
+                                </form>
+                                <form
+                                    action="{{ url_for('admin.delete_scholarship', scholarship_id=scheme.id) }}"
+                                    method="POST"
+                                    onsubmit="return confirm('Delete this scholarship permanently?');"
+                                >
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card shadow-sm p-4">
+    <h2 class="h5 fw-bold mb-3">Recent Student Eligibility Checks</h2>
+    {% if recent_checks %}
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Student</th>
+                        <th>Marks / Income</th>
+                        <th>Category / State</th>
+                        <th>Matched Scheme</th>
+                        <th>Amount</th>
+                        <th>Checked At</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in recent_checks %}
+                        <tr>
+                            <td class="fw-medium">{{ row.name }}</td>
+                            <td>{{ row.marks }}% / {{ row.income | inr }}</td>
+                            <td>{{ row.category }} / {{ row.state }}</td>
+                            <td>{{ row.scholarship_name or "No match" }}</td>
+                            <td class="text-success fw-semibold">{{ row.amount | inr if row.amount is not none else "-" }}</td>
+                            <td class="small text-muted">{{ row.checked_at }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="text-muted mb-0">No student eligibility checks have been run yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

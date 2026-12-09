@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}{{ "Edit Scholarship" if mode == "edit" else "Add Scholarship" }} - Admin{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm p-4 p-md-5">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h4 fw-bold text-primary mb-0">
+                    {{ "Edit Scholarship Scheme" if mode == "edit" else "Add New Scholarship Scheme" }}
+                </h1>
+                <a href="{{ url_for('admin.dashboard') }}" class="btn btn-sm btn-outline-secondary">Back to Admin</a>
+            </div>
+
+            <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-7">
+                        <label for="schemeName" class="form-label fw-medium">Scholarship Name</label>
+                        <input
+                            type="text"
+                            id="schemeName"
+                            name="name"
+                            value="{{ form_data.get('name', '') }}"
+                            class="form-control"
+                            required
+                        >
+                    </div>
+                    <div class="col-md-5">
+                        <label for="schemeProvider" class="form-label fw-medium">Provider / Organization</label>
+                        <input
+                            type="text"
+                            id="schemeProvider"
+                            name="provider"
+                            value="{{ form_data.get('provider', '') }}"
+                            class="form-control"
+                            placeholder="e.g., State Education Trust"
+                        >
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="schemeDesc" class="form-label fw-medium">Description</label>
+                    <textarea
+                        id="schemeDesc"
+                        name="description"
+                        rows="2"
+                        class="form-control"
+                        placeholder="Brief summary of who this scholarship supports..."
+                    >{{ form_data.get('description', '') }}</textarea>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label for="schemeMarks" class="form-label fw-medium">Minimum Marks (%)</label>
+                        <input
+                            type="number"
+                            id="schemeMarks"
+                            name="min_marks"
+                            value="{{ form_data.get('min_marks', '') }}"
+                            class="form-control"
+                            min="0"
+                            max="100"
+                            step="0.01"
+                            required
+                        >
+                    </div>
+                    <div class="col-md-4">
+                        <label for="schemeIncome" class="form-label fw-medium">Max Annual Income (₹)</label>
+                        <input
+                            type="number"
+                            id="schemeIncome"
+                            name="max_income"
+                            value="{{ form_data.get('max_income', '') }}"
+                            class="form-control"
+                            min="0"
+                            step="1"
+                            required
+                        >
+                    </div>
+                    <div class="col-md-4">
+                        <label for="schemeAmount" class="form-label fw-medium">Grant Amount (₹)</label>
+                        <input
+                            type="number"
+                            id="schemeAmount"
+                            name="amount"
+                            value="{{ form_data.get('amount', '') }}"
+                            class="form-control"
+                            min="1"
+                            step="1"
+                            required
+                        >
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label for="schemeDeadline" class="form-label fw-medium">Application Deadline</label>
+                        <input
+                            type="date"
+                            id="schemeDeadline"
+                            name="deadline"
+                            value="{{ form_data.get('deadline', '') }}"
+                            class="form-control"
+                            required
+                        >
+                    </div>
+                    <div class="col-md-6">
+                        <label for="schemeStates" class="form-label fw-medium">Eligible States (comma-separated or All)</label>
+                        <input
+                            type="text"
+                            id="schemeStates"
+                            name="states"
+                            value="{{ form_data.get('states', 'All') }}"
+                            class="form-control"
+                            placeholder="e.g., Telangana, Andhra Pradesh or All"
+                            required
+                        >
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-medium d-block">Eligible Categories</label>
+                    <div class="d-flex flex-wrap gap-3">
+                        {% for cat in categories %}
+                            <div class="form-check">
+                                <input
+                                    class="form-check-input"
+                                    type="checkbox"
+                                    name="categories"
+                                    value="{{ cat }}"
+                                    id="cat_{{ cat }}"
+                                    {% if cat in selected_categories %}checked{% endif %}
+                                >
+                                <label class="form-check-label" for="cat_{{ cat }}">{{ cat }}</label>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="form-check form-switch mb-4">
+                    <input
+                        class="form-check-input"
+                        type="checkbox"
+                        id="schemeActive"
+                        name="is_active"
+                        {% if form_data.get('is_active') %}checked{% endif %}
+                    >
+                    <label class="form-check-label fw-medium" for="schemeActive">Scheme is active and open for matching</label>
+                </div>
+
+                <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                    {{ "Save Changes" if mode == "edit" else "Create Scholarship" }}
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

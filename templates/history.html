@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Eligibility History - Scholarship Eligibility Checker{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold text-primary mb-1">Previous Eligibility Checks</h1>
+        <p class="text-secondary mb-0">
+            {% if current_user and current_user.role == 'student' %}
+                Your personal check history and downloadable reports.
+            {% elif current_user and current_user.role == 'admin' %}
+                All recorded student eligibility checks across the system.
+            {% else %}
+                Recent guest checks. <a href="{{ url_for('auth.login') }}">Sign in</a> to keep a personal history.
+            {% endif %}
+        </p>
+    </div>
+    {% if records %}
+        <form
+            action="{{ url_for('main.clear_history_route') }}"
+            method="POST"
+            onsubmit="return confirm('Clear saved eligibility history records?');"
+        >
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-danger btn-sm">Clear History</button>
+        </form>
+    {% endif %}
+</div>
+
+{% if records %}
+    <div class="card shadow-sm overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Student</th>
+                        <th>Marks</th>
+                        <th>Income</th>
+                        <th>Category</th>
+                        <th>State</th>
+                        <th>Scholarship</th>
+                        <th>Amount</th>
+                        <th>Deadline</th>
+                        <th>Checked At</th>
+                        <th>Report</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in records %}
+                        <tr>
+                            <td class="fw-medium">{{ record.name }}</td>
+                            <td>{{ record.marks }}%</td>
+                            <td>{{ record.income | inr }}</td>
+                            <td><span class="badge text-bg-secondary">{{ record.category }}</span></td>
+                            <td>{{ record.state }}</td>
+                            <td>
+                                {% if record.scholarship_name %}
+                                    <span class="text-primary fw-medium">{{ record.scholarship_name }}</span>
+                                {% else %}
+                                    <span class="text-muted">No match</span>
+                                {% endif %}
+                            </td>
+                            <td class="fw-semibold text-success">
+                                {% if record.amount is not none %}
+                                    {{ record.amount | inr }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                            <td>{{ record.deadline or "-" }}</td>
+                            <td class="small text-muted">{{ record.checked_at or "-" }}</td>
+                            <td>
+                                <a
+                                    href="{{ url_for('main.report', student_id=record.student_id) }}"
+                                    class="btn btn-sm btn-outline-primary"
+                                >
+                                    View
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% else %}
+    <div class="card shadow-sm p-5 text-center">
+        <h2 class="h5 fw-bold mb-2">No history recorded yet</h2>
+        <p class="text-muted mb-3">Run an eligibility check on the home page to save your first record.</p>
+        <div>
+            <a href="{{ url_for('main.index') }}" class="btn btn-primary">Check Eligibility Now</a>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

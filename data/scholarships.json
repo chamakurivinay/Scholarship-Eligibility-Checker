@@ -1,0 +1,54 @@
+[
+    {
+        "id": 1,
+        "name": "Merit Scholarship",
+        "provider": "State Education Trust (Sample)",
+        "description": "Supports high-performing students from Telangana and Andhra Pradesh who maintain strong academic grades.",
+        "min_marks": 75,
+        "max_income": 300000,
+        "categories": ["General", "OBC", "SC", "ST"],
+        "states": ["Telangana", "Andhra Pradesh"],
+        "amount": 20000,
+        "deadline": "2027-03-31",
+        "is_active": true
+    },
+    {
+        "id": 2,
+        "name": "Financial Support Scholarship",
+        "provider": "Inclusive Welfare Foundation (Sample)",
+        "description": "Helps reserved-category students from lower-income households cover tuition and study expenses.",
+        "min_marks": 60,
+        "max_income": 200000,
+        "categories": ["OBC", "SC", "ST"],
+        "states": ["All"],
+        "amount": 15000,
+        "deadline": "2027-04-30",
+        "is_active": true
+    },
+    {
+        "id": 3,
+        "name": "Academic Excellence Scholarship",
+        "provider": "National Scholars Council (Sample)",
+        "description": "Rewards top academic achievers nationwide with a higher annual grant and broader income limit.",
+        "min_marks": 85,
+        "max_income": 500000,
+        "categories": ["General", "OBC", "SC", "ST"],
+        "states": ["All"],
+        "amount": 30000,
+        "deadline": "2027-05-31",
+        "is_active": true
+    },
+    {
+        "id": 4,
+        "name": "Low Income Student Scholarship",
+        "provider": "Telangana Student Aid Board (Sample)",
+        "description": "Provides foundational financial assistance for deserving Telangana students from economically modest families.",
+        "min_marks": 50,
+        "max_income": 150000,
+        "categories": ["General", "OBC", "SC", "ST"],
+        "states": ["Telangana"],
+        "amount": 10000,
+        "deadline": "2027-06-30",
+        "is_active": true
+    }
+]

@@ -1,0 +1,3 @@
+# Flask web framework for the web interface
+# The CLI version (main.py) uses only Python standard library modules.
+Flask>=3.0.0

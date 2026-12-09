@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard - Scholarship Eligibility Checker{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold text-primary mb-1">Welcome, {{ current_user.full_name }}</h1>
+        <p class="text-secondary mb-0">Track your saved scholarships, deadlines, and past eligibility checks.</p>
+    </div>
+    <a href="{{ url_for('main.index') }}" class="btn btn-primary">
+        <i class="bi bi-plus-circle me-1"></i> New Eligibility Check
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card shadow-sm p-3">
+            <div class="small text-muted">Saved Schemes</div>
+            <div class="fs-3 fw-bold text-primary">{{ bookmarks | length }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm p-3">
+            <div class="small text-muted">Eligibility Checks Run</div>
+            <div class="fs-3 fw-bold text-dark">{{ total_checks }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm p-3">
+            <div class="small text-muted">Total Scheme Matches</div>
+            <div class="fs-3 fw-bold text-success">{{ matched_count }}</div>
+        </div>
+    </div>
+</div>
+
+{% if upcoming_deadlines %}
+    <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <strong><i class="bi bi-bell-fill me-1"></i> Deadline Reminder:</strong>
+            Next closing scheme is <strong>{{ upcoming_deadlines[0].name }}</strong> on
+            <strong>{{ upcoming_deadlines[0].deadline }}</strong> ({{ upcoming_deadlines[0].days_left }} days remaining).
+        </div>
+        <a href="{{ url_for('main.search', sort='deadline') }}" class="btn btn-sm btn-outline-primary">See All Deadlines</a>
+    </div>
+{% endif %}
+
+<div class="card shadow-sm p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 fw-bold mb-0">Bookmarked Scholarships & Application Tracker</h2>
+        <a href="{{ url_for('main.search') }}" class="btn btn-sm btn-outline-primary">Browse More</a>
+    </div>
+    {% if bookmarks %}
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Scholarship</th>
+                        <th>Amount</th>
+                        <th>Deadline</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in bookmarks %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ item.name }}</div>
+                                <div class="small text-muted">{{ item.provider }}</div>
+                            </td>
+                            <td class="fw-semibold text-success">{{ item.amount | inr }}</td>
+                            <td>
+                                {{ item.deadline }}
+                                {% if item.days_left >= 0 %}
+                                    <span class="badge text-bg-light border ms-1">{{ item.days_left }}d left</span>
+                                {% else %}
+                                    <span class="badge text-bg-danger ms-1">Expired</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form
+                                    action="{{ url_for('main.update_bookmark', scholarship_id=item.scholarship_id) }}"
+                                    method="POST"
+                                    class="d-flex gap-2 align-items-center"
+                                >
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="next" value="{{ url_for('main.dashboard') }}">
+                                    <select name="status" class="form-select form-select-sm w-auto">
+                                        {% for status in bookmark_statuses %}
+                                            <option value="{{ status }}" {% if item.status == status %}selected{% endif %}>
+                                                {{ status }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Update</button>
+                                </form>
+                            </td>
+                            <td>
+                                <form
+                                    action="{{ url_for('main.update_bookmark', scholarship_id=item.scholarship_id) }}"
+                                    method="POST"
+                                >
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="action" value="remove">
+                                    <input type="hidden" name="next" value="{{ url_for('main.dashboard') }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="text-muted mb-0">
+            You haven't bookmarked any scholarships yet. Run an eligibility check or browse schemes to save ones you plan to apply for.
+        </p>
+    {% endif %}
+</div>
+
+<div class="card shadow-sm p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 fw-bold mb-0">Recent Eligibility Checks</h2>
+        <a href="{{ url_for('main.history') }}" class="small text-decoration-none">View full history &rarr;</a>
+    </div>
+    {% if recent_history %}
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Profile</th>
+                        <th>Scholarship</th>
+                        <th>Amount</th>
+                        <th>Checked At</th>
+                        <th>Report</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in recent_history %}
+                        <tr>
+                            <td>{{ row.name }} ({{ row.marks }}%, {{ row.category }})</td>
+                            <td>{{ row.scholarship_name or "No match" }}</td>
+                            <td class="text-success fw-semibold">
+                                {{ row.amount | inr if row.amount is not none else "-" }}
+                            </td>
+                            <td class="small text-muted">{{ row.checked_at }}</td>
+                            <td>
+                                <a href="{{ url_for('main.report', student_id=row.student_id) }}" class="btn btn-sm btn-outline-secondary">
+                                    Report
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="text-muted mb-0">No checks recorded under your account yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

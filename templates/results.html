@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Scholarship Results - Scholarship Eligibility Checker{% endblock %}
+
+{% block content %}
+{% if student %}
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 fw-bold text-primary mb-1">
+                {% if scholarships %}
+                    Great news, {{ student.name }}!
+                {% else %}
+                    Results for {{ student.name }}
+                {% endif %}
+            </h1>
+            <p class="text-secondary mb-0">
+                {% if scholarships %}
+                    You matched <strong>{{ scholarships | length }}</strong> scholarship(s) worth up to
+                    <strong class="text-success">{{ total_amount | inr }}</strong> combined.
+                {% else %}
+                    None of the active schemes matched all of your criteria right now. Review the breakdown below to see why.
+                {% endif %}
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            {% if student_id %}
+                <a href="{{ url_for('main.report', student_id=student_id) }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-printer me-1"></i> Printable Report
+                </a>
+                <a href="{{ url_for('main.download_report', student_id=student_id) }}" class="btn btn-outline-primary">
+                    <i class="bi bi-download me-1"></i> Download (.txt)
+                </a>
+            {% endif %}
+            <a href="{{ url_for('main.index') }}" class="btn btn-primary">New Check</a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm p-3 mb-4">
+        <div class="d-flex flex-wrap gap-2 align-items-center small">
+            <span class="profile-pill"><strong>Name:</strong> {{ student.name }}</span>
+            <span class="profile-pill"><strong>Marks:</strong> {{ student.marks }}%</span>
+            <span class="profile-pill"><strong>Income:</strong> {{ student.income | inr }}</span>
+            <span class="profile-pill"><strong>Category:</strong> {{ student.category }}</span>
+            <span class="profile-pill"><strong>State:</strong> {{ student.state }}</span>
+        </div>
+    </div>
+{% else %}
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 fw-bold text-primary mb-1">
+                {% if keyword %}
+                    Search Results for "{{ keyword }}"
+                {% else %}
+                    All Available Scholarships
+                {% endif %}
+            </h1>
+            <p class="text-secondary mb-0">Showing {{ scholarships | length }} active scholarship scheme(s).</p>
+        </div>
+        <form action="{{ url_for('main.search') }}" method="GET" class="d-flex gap-2">
+            <input
+                type="text"
+                name="keyword"
+                value="{{ keyword }}"
+                class="form-control"
+                placeholder="Filter by keyword..."
+            >
+            <button type="submit" class="btn btn-primary">Search</button>
+        </form>
+    </div>
+{% endif %}
+
+{% if scholarships %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="fw-semibold text-secondary">
+            {{ scholarships | length }} Matching Scholarship(s)
+        </span>
+        <div class="d-flex align-items-center gap-2">
+            <label for="sortSelect" class="small text-muted mb-0">Sort by:</label>
+            <select id="sortSelect" class="form-select form-select-sm w-auto">
+                <option value="high" {% if sort_by == 'high' %}selected{% endif %}>Highest Amount</option>
+                <option value="low" {% if sort_by == 'low' %}selected{% endif %}>Lowest Amount</option>
+                <option value="deadline" {% if sort_by == 'deadline' %}selected{% endif %}>Earliest Deadline</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="row g-3" id="scholarshipGrid">
+        {% for scholarship in scholarships %}
+            <div
+                class="col-md-6 scholarship-item"
+                data-amount="{{ scholarship.amount }}"
+                data-deadline="{{ scholarship.deadline }}"
+            >
+                <div class="card scholarship-card shadow-sm p-4 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                            <h2 class="h5 fw-bold text-primary mb-0">{{ scholarship.name }}</h2>
+                            {% if scholarship.days_left >= 0 %}
+                                <span class="badge text-bg-success-subtle text-success-emphasis border border-success-subtle">
+                                    {{ scholarship.days_left }} days left
+                                </span>
+                            {% else %}
+                                <span class="badge text-bg-danger-subtle text-danger-emphasis">Expired</span>
+                            {% endif %}
+                        </div>
+
+                        {% if scholarship.provider %}
+                            <div class="small text-muted mb-2">{{ scholarship.provider }}</div>
+                        {% endif %}
+
+                        <div class="fs-3 fw-bold text-success mb-2">{{ scholarship.amount | inr }}</div>
+
+                        {% if scholarship.description %}
+                            <p class="text-secondary small mb-3">{{ scholarship.description }}</p>
+                        {% endif %}
+
+                        <ul class="list-unstyled small mb-3 text-secondary criteria-list">
+                            <li><strong>Minimum Marks:</strong> {{ scholarship.min_marks }}%</li>
+                            <li><strong>Maximum Family Income:</strong> {{ scholarship.max_income | inr }}</li>
+                            <li><strong>Categories:</strong> {{ scholarship.categories | join(', ') }}</li>
+                            <li><strong>Eligible States:</strong> {{ scholarship.states | join(', ') }}</li>
+                            <li><strong>Application Deadline:</strong> {{ scholarship.deadline }}</li>
+                        </ul>
+                    </div>
+
+                    {% if current_user and current_user.role == 'student' %}
+                        {% set saved_status = bookmark_map.get(scholarship.id) %}
+                        <div class="pt-2 border-top d-flex justify-content-between align-items-center">
+                            {% if saved_status %}
+                                <span class="badge text-bg-info">{{ saved_status }}</span>
+                                <form action="{{ url_for('main.update_bookmark', scholarship_id=scholarship.id) }}" method="POST">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="action" value="remove">
+                                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Remove Bookmark</button>
+                                </form>
+                            {% else %}
+                                <span class="small text-muted">Track this scholarship</span>
+                                <form action="{{ url_for('main.update_bookmark', scholarship_id=scholarship.id) }}" method="POST">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="status" value="Saved">
+                                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-bookmark-plus me-1"></i> Save to Dashboard
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="alert alert-warning">
+        No matching scholarships found. Try broadening your search or reviewing the criteria breakdown below.
+    </div>
+{% endif %}
+
+{% if unmatched %}
+    <section class="mt-5">
+        <h2 class="h5 fw-bold mb-3">Why Other Schemes Didn't Match</h2>
+        <div class="row g-3">
+            {% for item in unmatched %}
+                <div class="col-md-6">
+                    <div class="card border p-3 h-100 bg-light-subtle">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-semibold">{{ item.scholarship.name }}</span>
+                            <span class="text-muted small">{{ item.scholarship.amount | inr }}</span>
+                        </div>
+                        <ul class="small text-secondary mb-0 ps-3">
+                            {% for reason in item.reasons %}
+                                <li>{{ reason }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+{% endif %}
+
+<div class="mt-4 d-flex gap-2">
+    <a href="{{ url_for('main.index') }}" class="btn btn-primary">Back to Home</a>
+    <a href="{{ url_for('main.history') }}" class="btn btn-outline-secondary">View History</a>
+</div>
+{% endblock %}
